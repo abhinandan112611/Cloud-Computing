@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="360" viewBox="0 0 900 360">
+  <defs><style>
+    .bg { fill: #0f172a; }
+    .card { fill: #1e293b; rx: 12; }
+    .title { fill: #f8fafc; font: 700 17px system-ui, -apple-system, sans-serif; }
+    .panel-title { fill: #e2e8f0; font: 700 13.5px system-ui, -apple-system, sans-serif; }
+    .sub { fill: #94a3b8; font: 400 11.5px system-ui, -apple-system, sans-serif; }
+    .label { fill: #cbd5e1; font: 600 12px system-ui, -apple-system, sans-serif; }
+    .val { fill: #f8fafc; font: 700 12px ui-monospace, SFMono-Regular, monospace; }
+    .axis { fill: #64748b; font: 500 10.5px ui-monospace, SFMono-Regular, monospace; }
+  </style></defs>
+  <rect class="bg" width="900" height="360" rx="14"/>
+  <text x="26" y="34" class="title">Empirical Cloud &amp; Virtualization Benchmark Highlights</text>
+  <text x="26" y="53" class="sub">Generated directly from committed Lab 01 (sysbench) &amp; Lab 03 (resource_analysis.csv) measurements</text>
+  <rect x="24" y="72" width="414" height="264" rx="12" fill="#1e293b"/>
+  <text x="42" y="100" class="panel-title">Lab 01: Type-1 vs Type-2 Hypervisor CPU</text>
+  <text x="42" y="118" class="sub">sysbench --cpu-max-prime=20000 (2 vCPU · 2 GB RAM)</text>
+  <text x="42" y="162" class="label">Proxmox VE (Type-1 KVM)</text>
+  <rect x="42" y="170" width="320" height="28" rx="6" fill="#10b981"/>
+  <text x="54" y="189" class="val">1,716.69 events/s (+25.79%)</text>
+  <text x="42" y="232" class="label">VMware Workstation (Type-2 Hosted)</text>
+  <rect x="42" y="240" width="254" height="28" rx="6" fill="#6366f1"/>
+  <text x="54" y="259" class="val">1,364.78 events/s (baseline)</text>
+  <text x="42" y="308" class="sub">Average latency reduced by 20.55% on bare-metal KVM</text>
+  <rect x="462" y="72" width="414" height="264" rx="12" fill="#1e293b"/>
+  <text x="480" y="100" class="panel-title">Lab 03: Docker Microservices Load Scaling</text>
+  <text x="480" y="118" class="sub">Total Memory (MiB) &amp; CPU (%) across 1–16 concurrency</text>
+  <rect x="498" y="190.3" width="48" height="101.7" rx="5" fill="#38bdf8"/>
+  <text x="522.0" y="184.3" text-anchor="middle" class="val">90M</text>
+  <text x="522.0" y="307" text-anchor="middle" class="axis">C=1</text>
+  <text x="522.0" y="322" text-anchor="middle" class="sub">16.7%</text>
+  <rect x="570" y="180.5" width="48" height="111.5" rx="5" fill="#38bdf8"/>
+  <text x="594.0" y="174.5" text-anchor="middle" class="val">99M</text>
+  <text x="594.0" y="307" text-anchor="middle" class="axis">C=2</text>
+  <text x="594.0" y="322" text-anchor="middle" class="sub">16.8%</text>
+  <rect x="642" y="170.7" width="48" height="121.3" rx="5" fill="#38bdf8"/>
+  <text x="666.0" y="164.7" text-anchor="middle" class="val">108M</text>
+  <text x="666.0" y="307" text-anchor="middle" class="axis">C=4</text>
+  <text x="666.0" y="322" text-anchor="middle" class="sub">27.0%</text>
+  <rect x="714" y="172.8" width="48" height="119.2" rx="5" fill="#38bdf8"/>
+  <text x="738.0" y="166.8" text-anchor="middle" class="val">106M</text>
+  <text x="738.0" y="307" text-anchor="middle" class="axis">C=8</text>
+  <text x="738.0" y="322" text-anchor="middle" class="sub">22.2%</text>
+  <rect x="786" y="171.9" width="48" height="120.1" rx="5" fill="#38bdf8"/>
+  <text x="810.0" y="165.9" text-anchor="middle" class="val">107M</text>
+  <text x="810.0" y="307" text-anchor="middle" class="axis">C=16</text>
+  <text x="810.0" y="322" text-anchor="middle" class="sub">26.4%</text>
+</svg>
