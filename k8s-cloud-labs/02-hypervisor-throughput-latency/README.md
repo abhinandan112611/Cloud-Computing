@@ -511,9 +511,4 @@ Potential extensions for future virtualization performance research include:
 
 ---
 
-## Author
 
-**Arihant Narayankar**  
-*Cloud Computing / Virtualization Performance Analysis*  
-- **GitHub:** [@Arihant-57](https://github.com/Arihant-57)  
-- **Project Repository:** [virtualization-performance-analysis](https://github.com/Arihant-57/virtualization-performance-analysis)
