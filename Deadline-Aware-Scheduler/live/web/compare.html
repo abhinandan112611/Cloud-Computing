@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Compare algorithms – Deadline Scheduler</title>
+  <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/static/css/app.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="topbar-bar">
+      <a class="brand" href="/"><span class="logo-mark" aria-hidden="true">D</span>
+        <span class="brand-name">Deadline Scheduler <small>Scheduler workspace</small></span></a>
+      <div class="userbox"><span class="uname" id="who"></span>
+        <button class="logout-btn" id="logout" type="button">Log out</button></div>
+    </div>
+  </header>
+  <nav class="tabs" aria-label="Pages"><div class="tabs-inner">
+    <a href="/">Dashboard</a><a href="/submit">Submit a job</a>
+    <a href="/jobs">Jobs</a><a href="/compare" aria-current="page">Compare algorithms</a>
+  </div></nav>
+
+  <main class="page">
+    <div class="page-hd"><div>
+      <h1>Compare algorithms</h1>
+      <p>Final simulator results: every algorithm ran the same simulated jobs, so the numbers are directly comparable.</p>
+    </div></div>
+
+    <p class="loading" id="loading">Loading results…</p>
+    <div class="panel" id="missing" hidden>
+      <h2>No results yet</h2>
+      <p>The simulator results have not been generated on this computer, so there is nothing to compare yet. They are created by running the simulator experiments described in the project README.</p>
+    </div>
+    <div class="banner" id="error" role="alert" hidden></div>
+
+    <div id="content" hidden>
+      <p class="muted" id="basis"></p>
+
+      <div class="filters" role="group" aria-label="Choose a setting">
+        <div><p style="font-weight:700;margin:0 0 6px">Demand</p><div class="segmented" id="seg-load"></div></div>
+        <div><p style="font-weight:700;margin:0 0 6px">Deadlines</p><div class="segmented" id="seg-dl"></div></div>
+      </div>
+
+      <div class="compare-grid">
+        <section>
+          <h2>Missed deadlines, weighted by priority</h2>
+          <p class="muted">The main measure. A missed priority 5 job counts five times as much as a priority 1 job. Lower is better.</p>
+          <div class="chart"><ul class="bars" id="chart-wmr"></ul></div>
+          <p class="chart-note" id="note-wmr"></p>
+        </section>
+        <section>
+          <h2>Missed deadlines, all jobs equal</h2>
+          <p class="muted">The share of jobs that finished after their deadline. Lower is better.</p>
+          <div class="chart"><ul class="bars" id="chart-mr"></ul></div>
+          <p class="chart-note" id="note-mr"></p>
+        </section>
+      </div>
+
+      <h2>All measures for this setting</h2>
+      <div class="table-wrap"><table class="cards">
+        <caption class="visually-hidden">All measures</caption>
+        <thead><tr><th scope="col">Algorithm</th><th class="num" scope="col">Missed, weighted</th><th class="num" scope="col">Missed</th>
+          <th class="num" scope="col">Average lateness</th><th class="num" scope="col">Average wait</th>
+          <th class="num" scope="col">Average time to finish</th><th class="num" scope="col">Workers busy</th><th class="num" scope="col">Job switches</th></tr></thead>
+        <tbody id="table"></tbody>
+      </table></div>
+      <p class="chart-note">Averages over all simulated workloads. "±" gives the 95% confidence range. Lateness is how long after its deadline a job finished (0 if on time).</p>
+
+      <h2>PDRR v2 against EDF with late-job handling</h2>
+      <p class="muted">EDF with late-job handling is the strongest other algorithm. Each row compares the two on exactly the same jobs.</p>
+      <div class="table-wrap"><table class="cards">
+        <caption class="visually-hidden">Paired comparison</caption>
+        <thead><tr><th scope="col">Setting</th><th scope="col">Missed, weighted</th><th scope="col">Missed</th></tr></thead>
+        <tbody id="paired"></tbody>
+      </table></div>
+      <p class="chart-note" id="note-paired"></p>
+
+      <div class="compare-grid">
+        <section>
+          <h2>Effect of the time slice</h2>
+          <p class="muted">Heavy demand, tight deadlines. Missed deadlines weighted by priority.</p>
+          <div class="table-wrap"><table><thead id="ts-head"></thead><tbody id="ts-body"></tbody></table></div>
+          <p class="chart-note" id="note-ts"></p>
+        </section>
+        <section>
+          <h2>Effect of wrong runtime estimates</h2>
+          <p class="muted">Heavy demand, tight deadlines. Missed deadlines weighted by priority.</p>
+          <div class="table-wrap"><table><thead id="err-head"></thead><tbody id="err-body"></tbody></table></div>
+          <p class="chart-note" id="note-err"></p>
+        </section>
+      </div>
+    </div>
+  </main>
+  <script src="/static/js/common.js"></script>
+  <script src="/static/js/compare.js"></script>
+</body>
+</html>

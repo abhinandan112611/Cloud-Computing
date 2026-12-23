@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Submit a job – Deadline Scheduler</title>
+  <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/static/css/app.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="topbar-bar">
+      <a class="brand" href="/"><span class="logo-mark" aria-hidden="true">D</span>
+        <span class="brand-name">Deadline Scheduler <small>Scheduler workspace</small></span></a>
+      <div class="userbox"><span class="uname" id="who"></span>
+        <button class="logout-btn" id="logout" type="button">Log out</button></div>
+    </div>
+  </header>
+  <nav class="tabs" aria-label="Pages"><div class="tabs-inner">
+    <a href="/">Dashboard</a><a href="/submit" aria-current="page">Submit a job</a>
+    <a href="/jobs">Jobs</a><a href="/compare">Compare algorithms</a>
+  </div></nav>
+
+  <main class="page">
+    <div class="page-hd"><div>
+      <h1>Submit a job</h1>
+      <p>Describe a batch job. The scheduler only sees your runtime estimate, never the real runtime.</p>
+    </div></div>
+
+    <div class="error-summary" id="errors" role="alert" tabindex="-1" hidden></div>
+    <div class="success-summary" id="done" role="status" hidden></div>
+
+    <form class="form-panel" id="form" novalidate>
+      <div class="field" id="f-name">
+        <label for="name">Job name</label>
+        <p class="field-hint">A short name you will recognise, for example "Monthly report".</p>
+        <p class="field-error" id="e-name"></p>
+        <input id="name" name="name" type="text" maxlength="60" autocomplete="off">
+      </div>
+
+      <div class="field" id="f-runtime">
+        <label for="runtime">Estimated runtime</label>
+        <p class="field-hint">How much work the job needs. Between 1 second and 10 minutes.</p>
+        <p class="field-error" id="e-runtime"></p>
+        <div class="inline-fields">
+          <input id="runtime" type="number" min="1" step="1" inputmode="numeric">
+          <select id="runtime-unit" aria-label="Runtime unit"><option value="1">seconds</option><option value="60">minutes</option></select>
+        </div>
+      </div>
+
+      <fieldset class="field" id="f-priority" style="border:0;padding:0;margin:0 0 20px">
+        <legend style="font-weight:700;margin:0 0 6px;padding:0">Priority</legend>
+        <p class="field-hint">How important the job is. Higher priority jobs are protected first when time is short.</p>
+        <div class="radios">
+          <label><input type="radio" name="priority" value="1"> 1 – Lowest</label>
+          <label><input type="radio" name="priority" value="2"> 2 – Low</label>
+          <label><input type="radio" name="priority" value="3" checked> 3 – Medium</label>
+          <label><input type="radio" name="priority" value="4"> 4 – High</label>
+          <label><input type="radio" name="priority" value="5"> 5 – Highest</label>
+        </div>
+      </fieldset>
+
+      <div class="field" id="f-deadline">
+        <label for="deadline">Deadline from now</label>
+        <p class="field-hint">How long from now the job must be finished.</p>
+        <p class="field-error" id="e-deadline"></p>
+        <div class="inline-fields">
+          <input id="deadline" type="number" min="1" step="1" inputmode="numeric">
+          <select id="deadline-unit" aria-label="Deadline unit"><option value="1">seconds</option><option value="60">minutes</option></select>
+        </div>
+      </div>
+
+      <div class="callout" id="warn" role="status" hidden></div>
+
+      <button class="btn" type="submit" id="submit">Submit job</button>
+    </form>
+  </main>
+  <script src="/static/js/common.js"></script>
+  <script src="/static/js/submit.js"></script>
+</body>
+</html>

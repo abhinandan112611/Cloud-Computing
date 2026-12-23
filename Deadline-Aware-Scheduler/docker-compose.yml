@@ -1,0 +1,58 @@
+name: deadline-scheduler
+
+# Shared settings for every service built from our Dockerfile
+x-app: &app
+  build: .
+  image: deadline-scheduler-app
+  environment:
+    REDIS_HOST: redis
+  depends_on:
+    redis:
+      condition: service_healthy
+  restart: unless-stopped
+
+services:
+  redis:
+    image: redis:7.4-alpine
+    # No published port: only the other containers talk to Redis.
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 2s
+      timeout: 2s
+      retries: 15
+
+  api:
+    <<: *app
+    command: uvicorn live.api:app --host 0.0.0.0 --port 8000
+    env_file: .env              # SECRET_KEY etc. - create with: python scripts/make_env.py
+    environment:
+      REDIS_HOST: redis
+      DB_PATH: /data/app.db     # user accounts (SQLite), kept on the named volume below
+      RESULTS_DIR: /app/results
+    volumes:
+      - userdata:/data
+      - ./results:/app/results:ro   # simulator results for the Compare page
+    ports:
+      - "127.0.0.1:8000:8000"   # localhost only
+
+  scheduler:
+    <<: *app
+    command: python -m live.scheduler_service
+
+  worker1:
+    <<: *app
+    command: python -m live.worker
+    environment: { REDIS_HOST: redis, WORKER_ID: worker-1 }
+
+  worker2:
+    <<: *app
+    command: python -m live.worker
+    environment: { REDIS_HOST: redis, WORKER_ID: worker-2 }
+
+  worker3:
+    <<: *app
+    command: python -m live.worker
+    environment: { REDIS_HOST: redis, WORKER_ID: worker-3 }
+
+volumes:
+  userdata:   # user accounts survive restarts and demo resets

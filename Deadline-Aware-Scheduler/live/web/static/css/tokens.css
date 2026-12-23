@@ -1,0 +1,159 @@
+/* =====================================================================
+   Deadline Scheduler design tokens: the one place for fonts, colours,
+   type sizes and the pieces every page shares (header bar, buttons,
+   fields, tags, focus). Imported by app.css and auth.css.
+   Light theme only. Flat: no shadows except the button bottom edge.
+   ===================================================================== */
+
+/* Source Sans 3, SIL Open Font License 1.1 (fonts/OFL.txt). Self-hosted, works offline. */
+@font-face { font-family: "Source Sans 3"; src: url("../fonts/SourceSans3-Regular.woff2") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: "Source Sans 3"; src: url("../fonts/SourceSans3-Semibold.woff2") format("woff2"); font-weight: 600; font-style: normal; font-display: swap; }
+@font-face { font-family: "Source Sans 3"; src: url("../fonts/SourceSans3-Bold.woff2") format("woff2"); font-weight: 700; font-style: normal; font-display: swap; }
+
+:root {
+  color-scheme: light;
+
+  /* brand and links */
+  --c-blue: #005EB8;
+  --c-blue-dark: #003087;
+  --c-blue-tint: #E8F1F8;
+  --c-header-text: #FFFFFF;
+  --c-header-text-2: #E8F1F8;
+
+  /* text and surfaces */
+  --c-text: #212B32;
+  --c-text-2: #4C6272;
+  --c-page: #F0F4F5;
+  --c-panel: #FFFFFF;
+  --c-border: #D8DDE0;
+  --c-inset: #AEB7BD;
+  --c-input-border: #212B32;
+
+  /* actions and status */
+  --c-green: #007F3B;  --c-green-dark: #00401E;
+  --c-red: #D5281B;    --c-red-dark: #6B140E;
+  --c-yellow: #FFEB3B;
+  --c-grey-btn: #D8DDE0; --c-grey-btn-hover: #C5CCD0; --c-grey-edge: #6F777B;
+
+  /* status tags: background / text (always shown with words) */
+  --tag-grey-bg: #E2E6E8;   --tag-grey-fg: #212B32;   /* Waiting, Not arrived yet, Cancelled */
+  --tag-yellow-bg: #FFEB3B; --tag-yellow-fg: #212B32; /* Running */
+  --tag-green-bg: #CCE5D8;  --tag-green-fg: #00401E;  /* Completed on time */
+  --tag-amber-bg: #FFE0B2;  --tag-amber-fg: #6B3900;  /* Set aside */
+  --tag-red-bg: #F6D7D2;    --tag-red-fg: #6B140E;    /* Late, Missed deadline */
+
+  /* focus (keyboard) */
+  --c-focus: #FFEB3B;
+  --c-focus-text: #212B32;
+
+  /* type: nothing smaller than 15px */
+  --font: "Source Sans 3", "Segoe UI", Arial, sans-serif;
+  --fs-body: 17px;
+  --fs-small: 15px;
+  --fs-h1: 40px;
+  --fs-h2: 26px;
+  --fs-h3: 22px;
+  --lh: 1.5;
+
+  /* shape and space */
+  --radius: 4px;
+  --gap: 24px;
+  --pad: 24px;
+  --page-max: 1440px;
+  --page-x: 32px;
+}
+@media (max-width: 640px) {
+  :root { --fs-h1: 32px; --fs-h2: 24px; --fs-h3: 20px; --gap: 16px; --pad: 16px; --page-x: 16px; }
+}
+
+/* ---------------- base ---------------- */
+* { box-sizing: border-box; }
+html { background: var(--c-page); -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--c-page); color: var(--c-text); font: 400 var(--fs-body)/var(--lh) var(--font);
+  -webkit-font-smoothing: antialiased; overflow-wrap: break-word; }
+button, input, select, textarea { font: inherit; color: inherit; }
+[hidden] { display: none !important; }
+h1, h2, h3 { color: var(--c-text); }
+h1 { font: 700 var(--fs-h1)/1.15 var(--font); margin: 0 0 8px; }
+h2 { font: 700 var(--fs-h2)/1.25 var(--font); margin: 0 0 12px; }
+h3 { font: 700 var(--fs-h3)/1.3 var(--font); margin: 0 0 8px; }
+p { margin: 0 0 12px; }
+
+a { color: var(--c-blue); text-decoration: underline; text-underline-offset: .1em; text-decoration-thickness: 1px; }
+a:visited { color: var(--c-blue); }
+a:hover { color: var(--c-blue-dark); text-decoration-thickness: 3px; }
+
+/* ---------------- focus: yellow with a dark underline ---------------- */
+:focus { outline: none; }
+:focus-visible { outline: 3px solid var(--c-focus); outline-offset: 0; box-shadow: 0 0 0 3px var(--c-focus), 0 7px 0 0 var(--c-focus-text); }
+a:focus-visible { outline: 3px solid transparent; background-color: var(--c-focus); color: var(--c-focus-text);
+  box-shadow: 0 -2px var(--c-focus), 0 4px var(--c-focus-text); text-decoration: none; }
+input:focus, select:focus, textarea:focus { outline: 4px solid var(--c-focus); outline-offset: 0; box-shadow: inset 0 0 0 2px var(--c-input-border); }
+
+/* ---------------- header bar ---------------- */
+.site-header { background: var(--c-blue); color: var(--c-header-text); }
+.topbar-bar { min-height: 72px; display: flex; align-items: center; flex-wrap: wrap; gap: 8px 24px; max-width: var(--page-max);
+  margin: 0 auto; padding: 12px var(--page-x); }
+.brand { display: inline-flex; align-items: center; gap: 12px; color: var(--c-header-text); text-decoration: none; min-width: 0; }
+.brand:visited, .brand:hover { color: var(--c-header-text); text-decoration: none; }
+.brand:hover .brand-name { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: .15em; }
+.logo-mark { width: 36px; height: 36px; flex: none; background: #FFFFFF; color: var(--c-blue); display: grid; place-items: center;
+  font: 700 24px/1 var(--font); }
+.brand-name { font: 700 24px/1.2 var(--font); color: var(--c-header-text); display: inline-flex; align-items: baseline; gap: 4px 16px; flex-wrap: wrap; }
+.brand-name small { font: 400 var(--fs-body)/1.3 var(--font); color: var(--c-header-text-2); }
+.userbox { margin-left: auto; display: flex; align-items: center; gap: 8px 20px; flex-wrap: wrap; }
+.uname { font-weight: 700; overflow-wrap: anywhere; }
+.logout-btn { display: inline-flex; align-items: center; justify-content: center; cursor: pointer; min-height: 40px; padding: 6px 14px;
+  background: transparent; color: #FFFFFF; border: 2px solid #FFFFFF; border-radius: var(--radius); font: 700 var(--fs-body)/1.2 var(--font); }
+.logout-btn:hover { background: #FFFFFF; color: var(--c-blue); }
+.logout-btn:focus-visible { outline: 3px solid transparent; background: var(--c-focus); color: var(--c-focus-text); border-color: var(--c-focus-text);
+  box-shadow: 0 4px 0 var(--c-focus-text); }
+@media (max-width: 640px) { .topbar-bar { min-height: 64px; } .brand-name { font-size: 22px; } .logo-mark { width: 32px; height: 32px; font-size: 21px; } }
+
+/* ---------------- buttons ---------------- */
+.btn { display: inline-flex; justify-content: center; align-items: center; gap: 8px; cursor: pointer;
+  font: 700 18px/1.2 var(--font); padding: 12px 18px; margin: 0 0 4px; border: 2px solid transparent; border-radius: var(--radius);
+  background: var(--c-green); color: #FFFFFF; box-shadow: 0 4px 0 var(--c-green-dark); text-decoration: none; text-align: center; position: relative; }
+.btn:visited { color: #FFFFFF; }
+.btn:hover { background: #00662F; color: #FFFFFF; text-decoration: none; }
+.btn:active { top: 2px; box-shadow: 0 2px 0 var(--c-green-dark); }
+.btn.secondary { background: var(--c-grey-btn); color: var(--c-text); box-shadow: 0 4px 0 var(--c-grey-edge); }
+.btn.secondary:visited { color: var(--c-text); }
+.btn.secondary:hover { background: var(--c-grey-btn-hover); color: var(--c-text); }
+.btn.secondary:active { box-shadow: 0 2px 0 var(--c-grey-edge); }
+.btn.danger { background: var(--c-red); color: #FFFFFF; box-shadow: 0 4px 0 var(--c-red-dark); }
+.btn.danger:hover { background: #AA2016; }
+.btn.danger:active { box-shadow: 0 2px 0 var(--c-red-dark); }
+.btn:focus-visible { outline: 4px solid transparent; background: var(--c-focus); color: var(--c-focus-text); box-shadow: 0 4px 0 var(--c-focus-text); }
+.btn:disabled, .btn:disabled:hover { background: var(--c-grey-btn); color: var(--c-text-2); box-shadow: 0 4px 0 var(--c-inset); cursor: not-allowed; top: 0; }
+.btn.block { width: 100%; }
+
+/* ---------------- form fields ---------------- */
+label { display: block; font: 700 var(--fs-body)/1.4 var(--font); color: var(--c-text); margin: 0 0 6px; }
+input, select, textarea { width: 100%; min-height: 44px; border: 2px solid var(--c-input-border); border-radius: 0; background: #FFFFFF;
+  color: var(--c-text); padding: 8px 10px; font: 400 var(--fs-body)/1.4 var(--font); }
+input[type="radio"], input[type="checkbox"] { width: auto; min-height: 0; }
+::placeholder { color: var(--c-text-2); opacity: 1; }
+input[aria-invalid="true"], select[aria-invalid="true"] { border-color: var(--c-red); }
+.field { margin: 0 0 20px; }
+.field-hint { font-size: var(--fs-small); color: var(--c-text-2); margin: 0 0 6px; line-height: 1.4; }
+.field-error { font-weight: 700; color: var(--c-red); margin: 0 0 6px; line-height: 1.4; }
+.field-error:empty { display: none; }
+.field.has-error { border-left: 4px solid var(--c-red); padding-left: 14px; }
+
+/* ---------------- status tags: square, words + colour ---------------- */
+.tag { display: inline-block; font: 700 var(--fs-small)/1.35 var(--font); padding: 3px 10px; border-radius: 0; white-space: nowrap;
+  background: var(--tag-grey-bg); color: var(--tag-grey-fg); }
+.tag.t-running { background: var(--tag-yellow-bg); color: var(--tag-yellow-fg); }
+.tag.t-on_time { background: var(--tag-green-bg); color: var(--tag-green-fg); }
+.tag.t-set_aside { background: var(--tag-amber-bg); color: var(--tag-amber-fg); }
+.tag.t-late, .tag.t-missed, .tag.t-dead { background: var(--tag-red-bg); color: var(--tag-red-fg); }
+
+/* ---------------- shared blocks ---------------- */
+.panel { background: var(--c-panel); padding: var(--pad); }
+.inset-text { border-left: 8px solid var(--c-inset); padding: 4px 0 4px 16px; margin: 16px 0; }
+.callout { border-left: 6px solid var(--c-yellow); padding: 2px 0 2px 14px; margin: 16px 0; }
+.error-summary { border: 4px solid var(--c-red); background: var(--c-panel); padding: 12px 16px; font-weight: 700; margin: 0 0 20px; }
+.success-summary { border-left: 6px solid var(--c-green); background: var(--c-panel); padding: 12px 16px; margin: 0 0 20px; }
+.muted { color: var(--c-text-2); }
+.visually-hidden { position: absolute !important; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); border: 0; white-space: nowrap; }

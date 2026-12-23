@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dashboard – Deadline Scheduler</title>
+  <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/static/css/app.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="topbar-bar">
+      <a class="brand" href="/"><span class="logo-mark" aria-hidden="true">D</span>
+        <span class="brand-name">Deadline Scheduler <small>Scheduler workspace</small></span></a>
+      <div class="userbox"><span class="uname" id="who"></span>
+        <button class="logout-btn" id="logout" type="button">Log out</button></div>
+    </div>
+  </header>
+  <nav class="tabs" aria-label="Pages"><div class="tabs-inner">
+    <a href="/" aria-current="page">Dashboard</a><a href="/submit">Submit a job</a>
+    <a href="/jobs">Jobs</a><a href="/compare">Compare algorithms</a>
+  </div></nav>
+
+  <main class="page" id="main">
+    <div class="page-hd">
+      <div>
+        <h1>Dashboard</h1>
+        <p id="intro">See which batch jobs run next, and why. The scheduler re-decides every time slice.</p>
+      </div>
+      <a class="btn" href="/submit">Submit a job</a>
+    </div>
+
+    <div class="banner" id="offline" role="alert" hidden>Cannot reach the server. Showing the last information received. Trying again…</div>
+    <p class="loading" id="loading">Loading the scheduler…</p>
+
+    <div id="content" hidden>
+      <section class="stats" aria-label="Summary">
+        <div class="stat"><span class="label">Waiting</span><span class="value" id="s-waiting">0</span></div>
+        <div class="stat"><span class="label">Running</span><span class="value" id="s-running">0</span></div>
+        <div class="stat"><span class="label">Completed</span><span class="value" id="s-completed">0</span></div>
+        <div class="stat" id="s-missed-box"><span class="label">Deadlines missed</span><span class="value" id="s-missed">0</span></div>
+        <div class="stat"><span class="label">Workers busy</span><span class="value" id="s-workers">0</span></div>
+      </section>
+
+      <div class="dash">
+        <!-- left: the scheduler's real order -->
+        <section class="queue" aria-labelledby="order-title">
+          <h2 class="section-title" id="order-title">Scheduler order</h2>
+          <div id="order"></div>
+        </section>
+
+        <!-- middle: the selected job -->
+        <section aria-live="polite" id="detail-wrap">
+          <div class="sheet" id="detail"></div>
+        </section>
+
+        <!-- right: actions -->
+        <aside class="side" aria-label="Actions">
+          <div class="panel" id="job-actions">
+            <h2>Selected job</h2>
+            <p id="ja-name">No job selected.</p>
+            <div id="ja-controls">
+              <div class="field">
+                <label for="ja-priority">Priority</label>
+                <select id="ja-priority">
+                  <option value="5">5 – Highest</option><option value="4">4 – High</option>
+                  <option value="3">3 – Medium</option><option value="2">2 – Low</option>
+                  <option value="1">1 – Lowest</option>
+                </select>
+              </div>
+              <div class="btn-row">
+                <button class="btn" type="button" id="ja-apply">Change priority</button>
+                <button class="btn danger" type="button" id="ja-cancel">Cancel job</button>
+              </div>
+            </div>
+            <p class="action-msg" id="ja-msg" role="status"></p>
+          </div>
+
+          <div class="panel">
+            <h2>Algorithm</h2>
+            <p>Choose how the scheduler decides which job runs next.</p>
+            <div class="field">
+              <label for="algo">Scheduling algorithm</label>
+              <select id="algo"></select>
+              <p class="algo-desc" id="algo-desc"></p>
+            </div>
+            <button class="btn" type="button" id="algo-apply">Use this algorithm</button>
+            <details class="settings" id="settings">
+              <summary>Scheduler settings</summary>
+              <div class="field">
+                <label for="slice">Time slice (seconds)</label>
+                <p class="field-hint">How long a job runs before the scheduler decides again. 0.5 to 30.</p>
+                <input id="slice" type="number" min="0.5" max="30" step="0.5" inputmode="decimal">
+              </div>
+              <div class="field">
+                <label for="alpha">Urgency weight (PDRR v1 only)</label>
+                <p class="field-hint">0 uses only priority, 1 uses only urgency. 0 to 1.</p>
+                <input id="alpha" type="number" min="0" max="1" step="0.1" inputmode="decimal">
+              </div>
+              <button class="btn secondary" type="button" id="settings-apply">Save settings</button>
+            </details>
+            <p class="action-msg" id="algo-msg" role="status"></p>
+          </div>
+
+          <div class="panel">
+            <h2>Demo</h2>
+            <p>Load 24 example jobs that arrive over about 100 seconds, or clear everything.</p>
+            <div class="btn-row">
+              <button class="btn" type="button" id="demo-load">Load demo workload</button>
+              <button class="btn secondary" type="button" id="demo-reset">Reset demo</button>
+            </div>
+            <p class="action-msg" id="demo-msg" role="status"></p>
+          </div>
+        </aside>
+      </div>
+
+      <section aria-labelledby="workers-title">
+        <h2 class="section-title visually-hidden" id="workers-title">Workers</h2>
+        <div class="workers" id="workers"></div>
+      </section>
+
+      <section class="timeline panel" aria-labelledby="tl-title">
+        <h2 class="section-title" id="tl-title">Timeline</h2>
+        <p class="muted">Which job ran on which worker over the last 3 minutes. Select a block to see that job.</p>
+        <div class="tl-rows" id="tl-rows"></div>
+        <div class="tl-axis" aria-hidden="true"><div></div><div><span>3 min ago</span><span>2 min ago</span><span>1 min ago</span><span>Now</span></div></div>
+      </section>
+    </div>
+  </main>
+  <script src="/static/js/common.js"></script>
+  <script src="/static/js/dashboard.js"></script>
+</body>
+</html>

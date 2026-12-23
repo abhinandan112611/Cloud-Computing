@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sign in – Deadline Scheduler</title>
+  <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/static/css/auth.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="topbar-bar">
+      <a class="brand" href="/login"><span class="logo-mark" aria-hidden="true">D</span>
+        <span class="brand-name">Deadline Scheduler</span></a>
+    </div>
+  </header>
+
+  <main class="auth-page">
+    <!-- shown when the backend cannot be reached -->
+    <div class="auth-card server-down" id="down" hidden>
+      <h1>Server not available</h1>
+      <p>The scheduler's server is not responding. Make sure it is running, then try again.</p>
+      <button type="button" class="btn auth-submit" id="retry">Try again</button>
+    </div>
+
+    <div class="auth-card" id="card">
+      <h1>Sign in to Deadline Scheduler</h1>
+      <p class="auth-subtitle">Deadline-aware scheduling for cloud batch jobs</p>
+      <div class="auth-info" id="info" role="status" hidden></div>
+
+      <form id="form" novalidate>
+        <div class="field">
+          <label for="username">Username</label>
+          <div class="auth-input" id="w-username">
+            <input id="username" type="text" autocomplete="username" autocapitalize="none" spellcheck="false">
+          </div>
+        </div>
+        <div class="field">
+          <label for="password">Password</label>
+          <div class="auth-input" id="w-password">
+            <input id="password" type="password" autocomplete="current-password">
+            <button type="button" class="password-toggle" id="toggle" aria-controls="password" aria-label="Show password">Show</button>
+          </div>
+        </div>
+
+        <div class="captcha-box" id="captcha" hidden>
+          <label for="captcha-answer">Type the characters in the picture</label>
+          <p class="field-hint">This check appears after several failed attempts. Capital letters do not matter.</p>
+          <div class="captcha-row">
+            <img id="captcha-img" alt="Picture of characters to type">
+            <button type="button" class="btn secondary" id="captcha-new">Get a new picture</button>
+          </div>
+          <input id="captcha-answer" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false">
+        </div>
+
+        <div class="auth-error" id="error" role="alert" hidden></div>
+        <div class="auth-wait" id="wait" role="status" hidden></div>
+
+        <button type="submit" class="btn auth-submit" id="submit">Sign in</button>
+      </form>
+
+      <p class="auth-switch">No account yet? <a href="/register">Create an account</a></p>
+    </div>
+  </main>
+  <script src="/static/js/login.js"></script>
+</body>
+</html>

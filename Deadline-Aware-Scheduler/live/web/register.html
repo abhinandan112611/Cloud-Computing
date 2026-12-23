@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Create an account – Deadline Scheduler</title>
+  <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/static/css/auth.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="topbar-bar">
+      <a class="brand" href="/login"><span class="logo-mark" aria-hidden="true">D</span>
+        <span class="brand-name">Deadline Scheduler</span></a>
+    </div>
+  </header>
+
+  <main class="auth-page">
+    <div class="auth-card server-down" id="down" hidden>
+      <h1>Server not available</h1>
+      <p>The scheduler's server is not responding. Make sure it is running, then try again.</p>
+      <button type="button" class="btn auth-submit" id="retry">Try again</button>
+    </div>
+
+    <div class="auth-card" id="card">
+      <h1>Create an account</h1>
+      <p class="auth-subtitle">Accounts let you use the scheduler workspace.</p>
+
+      <form id="form" novalidate>
+        <div class="field" id="f-username">
+          <label for="username">Username</label>
+          <p class="field-hint">3 to 30 characters: letters, numbers, dots, dashes or underscores.</p>
+          <p class="field-error" id="e-username"></p>
+          <div class="auth-input" id="w-username">
+            <input id="username" type="text" autocomplete="username" autocapitalize="none" spellcheck="false">
+          </div>
+        </div>
+        <div class="field" id="f-email">
+          <label for="email">Email</label>
+          <p class="field-error" id="e-email"></p>
+          <div class="auth-input" id="w-email">
+            <input id="email" type="email" autocomplete="email" spellcheck="false">
+          </div>
+        </div>
+        <div class="field" id="f-password">
+          <label for="password">Password</label>
+          <p class="field-hint">At least 8 characters.</p>
+          <p class="field-error" id="e-password"></p>
+          <div class="auth-input" id="w-password">
+            <input id="password" type="password" autocomplete="new-password">
+            <button type="button" class="password-toggle" id="toggle" aria-controls="password" aria-label="Show password">Show</button>
+          </div>
+        </div>
+
+        <div class="auth-error" id="error" role="alert" hidden></div>
+        <button type="submit" class="btn auth-submit" id="submit">Create account</button>
+      </form>
+
+      <p class="auth-switch">Already have an account? <a href="/login">Sign in</a></p>
+    </div>
+  </main>
+  <script src="/static/js/register.js"></script>
+</body>
+</html>

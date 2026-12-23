@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Jobs – Deadline Scheduler</title>
+  <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/static/css/app.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="topbar-bar">
+      <a class="brand" href="/"><span class="logo-mark" aria-hidden="true">D</span>
+        <span class="brand-name">Deadline Scheduler <small>Scheduler workspace</small></span></a>
+      <div class="userbox"><span class="uname" id="who"></span>
+        <button class="logout-btn" id="logout" type="button">Log out</button></div>
+    </div>
+  </header>
+  <nav class="tabs" aria-label="Pages"><div class="tabs-inner">
+    <a href="/">Dashboard</a><a href="/submit">Submit a job</a>
+    <a href="/jobs" aria-current="page">Jobs</a><a href="/compare">Compare algorithms</a>
+  </div></nav>
+
+  <main class="page">
+    <div class="page-hd"><div>
+      <h1>Jobs</h1>
+      <p>Every job in this demo, newest first, and whether it met its deadline.</p>
+    </div><a class="btn" href="/submit">Submit a job</a></div>
+
+    <div class="banner" id="offline" role="alert" hidden>Cannot reach the server. Showing the last information received. Trying again…</div>
+
+    <div class="filters">
+      <div class="field">
+        <label for="q">Search by name</label>
+        <input id="q" type="search" autocomplete="off" placeholder="For example: backup">
+      </div>
+      <div class="field">
+        <label for="status">Show</label>
+        <select id="status">
+          <option value="">All jobs</option>
+          <option value="active">Waiting or running</option>
+          <option value="done">Finished</option>
+          <option value="missed">Missed or late</option>
+        </select>
+      </div>
+    </div>
+
+    <p class="loading" id="loading">Loading jobs…</p>
+    <div id="empty" class="panel" hidden>
+      <h2>No jobs yet</h2>
+      <p>Load the demo workload from the dashboard, or submit your own job.</p>
+      <a class="btn" href="/">Go to the dashboard</a> <a class="btn secondary" href="/submit">Submit a job</a>
+    </div>
+    <p class="muted" id="count" role="status"></p>
+    <div class="table-wrap" id="table-wrap" hidden>
+      <table class="cards">
+        <caption class="visually-hidden">Jobs</caption>
+        <thead><tr>
+          <th scope="col">Name</th><th scope="col">Status</th><th scope="col">Priority</th>
+          <th scope="col">Progress</th><th scope="col">Deadline</th><th scope="col">Deadline met?</th>
+        </tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+  </main>
+  <script src="/static/js/common.js"></script>
+  <script src="/static/js/jobs.js"></script>
+</body>
+</html>
