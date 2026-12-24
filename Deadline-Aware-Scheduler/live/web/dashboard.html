@@ -104,7 +104,8 @@
 
           <div class="panel">
             <h2>Demo</h2>
-            <p>Load 24 example jobs that arrive over about 100 seconds, or clear everything.</p>
+            <p>Load 30 example jobs that arrive over about 100 seconds: more work than the three workers
+              can finish on time. Loading selects PDRR v2 with a 2 second time slice.</p>
             <div class="btn-row">
               <button class="btn" type="button" id="demo-load">Load demo workload</button>
               <button class="btn secondary" type="button" id="demo-reset">Reset demo</button>
@@ -113,6 +114,26 @@
           </div>
         </aside>
       </div>
+
+      <section class="panel demo-compare" id="demo-compare" aria-labelledby="dc-title">
+        <h2 class="section-title" id="dc-title">Same jobs, every algorithm</h2>
+        <div class="compare-grid">
+          <div>
+            <h3 id="dc-caption">Simulator results for the original demo jobs</h3>
+            <p class="muted" id="dc-settings"></p>
+            <p class="loading" id="dc-loading">Running the simulator…</p>
+            <table class="dc-table" id="dc-table" aria-labelledby="dc-caption" hidden>
+              <thead><tr><th class="num">Rank</th><th>Algorithm</th><th class="num">Missed deadlines</th>
+                <th class="num">Priority-weighted misses</th></tr></thead>
+              <tbody id="dc-rows"></tbody>
+            </table>
+            <p class="action-msg error" id="dc-error" role="alert"></p>
+          </div>
+          <div class="dc-live" id="dc-live" aria-live="polite"></div>
+        </div>
+        <p class="dc-note">This demo was chosen to show an overloaded system. See
+          <a href="/compare">Compare algorithms</a> for average results over 30 workloads.</p>
+      </section>
 
       <section aria-labelledby="workers-title">
         <h2 class="section-title visually-hidden" id="workers-title">Workers</h2>

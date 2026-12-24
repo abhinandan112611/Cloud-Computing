@@ -2,8 +2,8 @@
 
     .venv\\Scripts\\python scripts\\screenshots.py
 
-Needs the live system running. Creates a throwaway account, loads the demo,
-and writes PNGs to screenshots/ (ignored by Git).
+Needs the live system running. Creates a throwaway account, loads the demo, waits for it
+to finish (about 3 minutes) for the last picture, and writes PNGs to screenshots/.
 """
 import secrets
 import time
@@ -51,7 +51,12 @@ def main():
             page.click("#submit")
             page.wait_for_url(f"{BASE}/")
             if label == "desktop":
+                page.wait_for_selector("#content:not([hidden])")
                 page.click("#demo-load")
+                page.wait_for_timeout(500)
+                if page.locator("dialog.confirm[open]").count():         # jobs left from earlier: replace them
+                    page.click("dialog.confirm[open] .btn:not(.secondary)")
+                page.wait_for_function("document.getElementById('demo-msg').textContent.includes('Loaded')")
                 page.wait_for_timeout(20000)                    # let the demo get going
             page.wait_for_selector("#content:not([hidden])")
             page.wait_for_timeout(1500)
@@ -70,6 +75,19 @@ def main():
             page.wait_for_timeout(500)
             page.screenshot(path=OUT / f"{label}-7-compare.png", full_page=True)
             ctx.close()
+
+        # the demo loaded above, once it has finished: the comparison panel with the missed jobs
+        ctx = browser.new_context(viewport={"width": 1440, "height": 900})
+        page = ctx.new_page()
+        page.goto(f"{BASE}/login")
+        page.fill("#username", user); page.fill("#password", pw)
+        page.click("#submit")
+        page.wait_for_url(f"{BASE}/")
+        page.wait_for_function("/Jobs that missed|Every job met/.test(document.getElementById('dc-live').textContent)",
+                               timeout=300000)
+        page.wait_for_timeout(500)
+        page.locator("#demo-compare").screenshot(path=OUT / "desktop-8-demo-finished.png")
+        ctx.close()
         browser.close()
     print(f"Screenshots in {OUT}")
 

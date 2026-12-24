@@ -11,6 +11,7 @@ const state = {
   dirty: { priority: false, algo: false },
   showAllUpcoming: false,
   showAllFinished: false,
+  comparison: null,        // simulator results for the original demo jobs (/api/demo/comparison)
 };
 const $ = (id) => document.getElementById(id);
 
@@ -48,6 +49,7 @@ function render() {
   renderAlgorithm(d);
   renderWorkers(d);
   renderTimeline(d);
+  renderDemoCompare(d);
 }
 
 function renderStats(d) {
@@ -291,13 +293,18 @@ async function applySettings() {
 async function loadDemo() {
   if (state.data && state.data.summary.total > 0) {
     const ok = await confirmAction({ title: "Replace the current jobs?", confirmLabel: "Load demo workload",
-      text: "Loading the demo removes all current jobs and starts again with 24 example jobs.", danger: false });
+      text: "Loading the demo removes all current jobs and starts again with 30 example jobs.", danger: false });
     if (!ok) return;
   }
   try {
     const res = await api("/api/demo/load", { method: "POST", body: {} });
     state.selected = null;
-    message("demo-msg", `Loaded ${res.loaded} jobs. They arrive over the next ${fmtDuration(res.last_arrival_in)}.`);
+    state.dirty.algo = false;
+    delete $("slice").dataset.dirty;
+    const a = state.algos.find((x) => x.id === res.algorithm);
+    message("demo-msg", `Loaded ${res.loaded} jobs. They arrive over the next ${fmtDuration(res.last_arrival_in)}. ` +
+                        `Now using ${a ? a.label : "the demo algorithm"} with a ${fmtDuration(res.time_slice)} time slice.`);
+    loadComparison();
     refreshSoon();
   } catch (e) { message("demo-msg", e.message, true); }
 }
@@ -310,6 +317,7 @@ async function resetDemo() {
     const res = await api("/api/demo/reset", { method: "POST" });
     state.selected = null;
     message("demo-msg", `Demo reset. ${res.deleted_jobs} jobs removed.`);
+    loadComparison();
     refreshSoon();
   } catch (e) { message("demo-msg", e.message, true); }
 }
@@ -367,6 +375,90 @@ function renderTimeline(d) {
   }
 }
 
+// ---------------------------------------------------------------- same jobs, every algorithm
+const pct1 = (x) => `${(x * 100).toFixed(1)}%`;
+
+async function loadComparison() {
+  try {
+    state.comparison = await api("/api/demo/comparison");
+    setText($("dc-error"), "");
+  } catch (e) {
+    if (!state.comparison) setText($("dc-error"), "The simulator results could not be loaded. They will be tried again when the demo is loaded.");
+  }
+  if (state.data) renderDemoCompare(state.data);
+}
+
+let compareSig = "", liveSig = "";
+
+function renderDemoCompare(d) {
+  const c = state.comparison;
+  if (c && compareSig !== JSON.stringify(c)) {
+    compareSig = JSON.stringify(c);
+    $("dc-loading").hidden = true;
+    $("dc-table").hidden = false;
+    setText($("dc-settings"), `${c.jobs} jobs, ${c.workers} workers, ${fmtDuration(c.time_slice)} time slice, ` +
+      `no switching cost. Best first: fewest missed deadlines, then the lowest priority-weighted misses.`);
+    $("dc-rows").replaceChildren(...c.rows.map((row) => h("tr", { class: row.ours ? "ours" : "" },
+      h("td", { class: "num", "data-label": "Rank" }, `${row.rank}.`),
+      h("td", { "data-label": "Algorithm" }, row.label),
+      h("td", { class: "num", "data-label": "Missed deadlines" }, `${row.missed} of ${row.jobs}`),
+      h("td", { class: "num", "data-label": "Priority-weighted misses" }, pct1(row.weighted_miss_rate)))));
+  }
+  renderDemoLive(d.demo, c);
+}
+
+function renderDemoLive(live, c) {
+  const ours = c && c.rows.find((row) => row.ours);
+  const sig = JSON.stringify([live, ours && ours.label]);
+  if (sig === liveSig) return;
+  liveSig = sig;
+  const box = $("dc-live");
+  const title = h("h3", {}, "This live run");
+  if (!live) {
+    box.replaceChildren(title, h("p", {}, "Load the demo workload to run these same jobs on the three live workers."));
+    return;
+  }
+  const changedAlgo = live.changes.includes("the algorithm was changed");
+  const algo = changedAlgo ? "the algorithms you chose" : (ours ? ours.label : "the demo algorithm");
+  const parts = [title];
+  if (live.finished) {
+    parts.push(h("p", { class: "dc-figure" }, `${live.missed} of ${live.jobs} missed`),
+      h("p", {}, `Live run with ${algo}, finished. Priority-weighted misses: ` +
+        `${live.weighted_miss_rate === null ? "none finished" : pct1(live.weighted_miss_rate)}.`));
+  } else {
+    parts.push(h("p", { class: "dc-figure" }, `${live.missed} missed so far`),
+      h("p", {}, `Live run with ${algo}: ${live.completed} of ${live.jobs} jobs finished.`));
+  }
+  if (ours && !live.changes.length) {
+    parts.push(h("p", { class: "muted" }, `The simulator result for ${ours.label} is ${ours.missed} of ${ours.jobs}. ` +
+      "Live timing can differ slightly (real CPU work, a scheduler that checks every 0.1 s), so the two are shown separately."));
+  }
+  if (live.changes.length) {
+    parts.push(h("p", { class: "muted" }, `During this run ${joinWords(live.changes)}, so it no longer matches the simulator's jobs and settings.`));
+  }
+  if (live.cancelled) parts.push(h("p", { class: "muted" }, `${live.cancelled} cancelled ${live.cancelled === 1 ? "job is" : "jobs are"} not counted.`));
+  if (live.finished) {
+    if (!live.missed_jobs.length) {
+      parts.push(h("p", {}, "Every job met its deadline."));
+    } else {
+      parts.push(h("h4", {}, "Jobs that missed their deadline"),
+        h("table", { class: "cards dc-missed" },
+          h("thead", {}, h("tr", {}, h("th", {}, "Job"), h("th", {}, "Priority"), h("th", { class: "num" }, "Late by"))),
+          h("tbody", {}, ...live.missed_jobs.map((m) => h("tr", {},
+            h("td", { "data-label": "Job" }, h("a", { href: "#", onclick: (e) => { e.preventDefault(); select(m.id); } }, m.name)),
+            h("td", { "data-label": "Priority" }, priorityText(m.priority)),
+            h("td", { class: "num", "data-label": "Late by" }, lateText(m.late_by)))))));
+    }
+  }
+  box.replaceChildren(...parts);
+}
+
+function lateText(sec) { return sec < 1 ? "under 1 s" : fmtDuration(sec); }
+
+function joinWords(list) {
+  return list.length < 2 ? list.join("") : `${list.slice(0, -1).join(", ")} and ${list[list.length - 1]}`;
+}
+
 // ---------------------------------------------------------------- start
 async function init() {
   try {
@@ -382,6 +474,7 @@ async function init() {
   $("settings-apply").addEventListener("click", applySettings);
   $("demo-load").addEventListener("click", loadDemo);
   $("demo-reset").addEventListener("click", resetDemo);
+  loadComparison();
   poll();
 }
 document.addEventListener("DOMContentLoaded", init);

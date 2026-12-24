@@ -180,22 +180,57 @@ The browser test and screenshots use Microsoft Edge through Playwright.
 1. Open **http://localhost:8000**. You get the sign-in page; choose **Create an account**
    (username, email, password of at least 8 characters), then sign in.
 2. **Dashboard**: the figures at the top show waiting, running, completed, missed and busy workers.
-   Press **Load demo workload**: 24 jobs arrive over about 100 seconds.
+   Press **Load demo workload**: 30 jobs arrive over about 100 seconds, more work than the three workers
+   can finish on time. Loading selects PDRR v2 with a 2 second time slice; the demo takes about 3 minutes.
 3. The left column is the **real scheduler order**: Running now, Next in line, Arriving later, Finished.
    Select a job to see its details and **Why is this job here?** in the middle.
 4. On the right, change the selected job's **priority** and watch the order change within a second;
    **Cancel job** asks for confirmation.
 5. **Algorithm**: switch to another algorithm (for example EDF + late handling) and press **Use this algorithm**.
    Time slice and urgency weight are under **Scheduler settings**.
-6. Below: three **worker panels** and a **timeline** of which job ran where over the last 3 minutes.
-7. Kill a worker: `docker compose pause worker1`. After about 3 s its panel says **Not responding** and
+6. **Same jobs, every algorithm** (below the controls): the simulator's result for all eight algorithms on
+   exactly these demo jobs, best first, next to this live run's misses. When the demo finishes it lists the
+   jobs that missed, with their priority and how late each was (see 5.1).
+7. Below: three **worker panels** and a **timeline** of which job ran where over the last 3 minutes.
+8. Kill a worker: `docker compose pause worker1`. After about 3 s its panel says **Not responding** and
    its job continues on another worker. `docker compose unpause worker1` brings it back.
-8. **Submit a job**: name, estimated runtime, priority (1 Lowest – 5 Highest) and deadline. It warns when
+9. **Submit a job**: name, estimated runtime, priority (1 Lowest – 5 Highest) and deadline. It warns when
    the deadline is shorter than the runtime.
-9. **Jobs**: searchable table of every job and whether it met its deadline.
-10. **Compare algorithms**: the final simulator results with bars, a full table, the paired comparison
+10. **Jobs**: searchable table of every job and whether it met its deadline.
+11. **Compare algorithms**: the final simulator results with bars, a full table, the paired comparison
     of v2 against EDF + late handling, and sentences explaining each.
-11. **Reset demo** clears jobs (accounts are never touched). **Log out** ends the session on the server.
+12. **Reset demo** clears jobs (accounts are never touched). **Log out** ends the session on the server.
+
+### 5.1 The demo workload: how and why it was chosen
+
+**Why**: the demo is meant to show what the scheduler does when there is **not enough time for every job**.
+That is when the choice of algorithm matters; with light demand every deadline-aware algorithm meets almost
+every deadline and the demo would show nothing.
+
+**How**: it uses the simulator's own generator (`sim/workload.py`, unchanged) with seed **231**, **30 jobs**,
+**3 workers** (the live system has three), **load 1.5** (50 % more work than the workers can do while jobs
+arrive), **tight deadlines** and **exact estimates** (`estimate_error 0`, so live and simulator see the same
+estimates). Times are doubled (`time_scale 2.0`) so the demo lasts about 3 minutes, and it runs with a
+2 second time slice. The settings are in `live/demo.py`.
+
+**The panel** "Same jobs, every algorithm" runs the real simulator inside the API on those exact jobs
+(3 workers, 2 s time slice, no switching cost). Nothing is typed in: change the seed and the numbers change.
+For seed 231 (missed of 30, priority-weighted misses):
+
+| PDRR v2 | EDF + late handling | SJF | EDF | Priority RR | PDRR v1 | FCFS | Round Robin |
+|---|---|---|---|---|---|---|---|
+| **5, 11.6 %** | 6, 23.2 % | 14, 45.3 % | 14, 49.5 % | 16, 37.9 % | 16, 42.1 % | 18, 58.9 % | 24, 77.9 % |
+
+A full live run (Docker, three workers) also missed **5 of 30 (11.6 %)**. Four of the five were the same
+jobs as in the simulator; the fifth differed (live missed *Invoice run 11*, the simulator *Data export 16*,
+both priority 3). That is why the live result is shown separately: real timing differs slightly.
+
+**Read it as one example, not as evidence.** Seed 231 was picked as an illustration of overload, after the
+final results were frozen; it is not one of the 30 evaluation seeds. On the 30-workload averages
+(overloaded / tight, section 8) v2 misses slightly **more** jobs than EDF + late handling (15.6 % against
+15.0 %) while missing fewer high-priority ones. The dashboard says so in a note and links to **Compare algorithms**.
+
+![Same jobs, every algorithm, after the demo finished](screenshots/desktop-8-demo-finished.png)
 
 ### Sign-in security
 * Passwords are stored with **bcrypt** in SQLite on the Docker volume `userdata`.
@@ -232,7 +267,8 @@ them; `/docs` is available only when signed in and is not linked from the interf
 | GET | `/api/queue`, `/api/workers`, `/api/metrics` | queue order, worker status, live metrics |
 | GET / PUT | `/api/config` | `{algorithm?, alpha? 0-1, time_slice? 0.5-30}` |
 | GET | `/api/algorithms` | ids, labels and descriptions |
-| POST | `/api/demo/load`, `/api/demo/reset` | load the 24-job demo / clear all jobs (users are kept) |
+| POST | `/api/demo/load`, `/api/demo/reset` | load the 30-job demo (selects PDRR v2, 2 s slice) / clear all jobs (users are kept) |
+| GET | `/api/demo/comparison` | simulator results for every algorithm on the demo jobs, best first |
 | GET | `/api/results` | final simulator results (`results/web_results.json`) |
 
 ---
@@ -301,13 +337,14 @@ overloaded/tight: +1.4 s each). SJF has a lower plain waiting time at heavy and 
 (for example overloaded/tight WMR −38.7 ± 2.1 points). v1's score kept switching to whichever job was closest to
 becoming infeasible, which wasted time; the earlier v1 findings (that EDF + late handling beat it everywhere) still hold.
 
-**Live demo**: one live run of the demo is a single run, not a statistical result; use the simulator numbers for comparisons.
+**Live demo**: one live run of the demo is a single run, not a statistical result, and the demo workload was
+chosen to show overload (section 5.1); use the averages above for comparisons.
 
 ---
 
 ## 9. Tests
 
-`.\.venv\Scripts\python -m pytest tests -v` — **90 tests** (all passing with the live system running):
+`.\.venv\Scripts\python -m pytest tests -v` — **103 tests** (all passing with the live system running):
 
 * `tests/test_algorithms.py` (56): the worked PDRR v1 example (order `B B B C B C A C A`, finish times
   B=5, C=8, A=9), every algorithm's rules, and for v2: all-feasible = EDF order, a low-priority job gives way
@@ -318,9 +355,15 @@ becoming infeasible, which wasted time; the earlier v1 findings (that EDF + late
 * `tests/test_auth.py` (29): registration and validation, bcrypt storage, cookie flags, wrong password,
   same answers for unknown users, delays, CAPTCHA, lockout and its expiry, per-username (not per-IP)
   protection, logout ends the session, idle expiry (background refresh does not extend it), blocked pages and API.
-* `tests/test_live_e2e.py` (4, needs Docker): signs in, submits jobs, changes priorities and sees the order
-  and the "set aside" reason update, cancels, waits for all jobs to finish on three workers, checks errors.
-* `tests/test_ui_flow.py` (1, needs Docker and Edge): in a real browser, register → sign in → load demo →
+* `tests/test_demo.py` (12): the demo uses the generator with the chosen settings, loading it selects PDRR v2
+  and a 2 s time slice, reset forgets it, changes during a run are noted, the panel's numbers equal an
+  independent simulator run for all eight algorithms (and change with the seed, so nothing is hard-coded),
+  best-first order with only PDRR v2 highlighted, the seed 231 results above, and the missed-jobs list.
+* `tests/test_live_e2e.py` (5, needs Docker): signs in, submits jobs, changes priorities and sees the order
+  and the "set aside" reason update, cancels, waits for all jobs to finish on three workers, checks errors, and loads the demo (settings
+  and the comparison computed inside the container).
+* `tests/test_ui_flow.py` (1, needs Docker and Edge): in a real browser, register → sign in → load demo (PDRR v2 and 2 s selected; the
+  comparison panel shows the API's eight rows, PDRR v2 highlighted) →
   change priorities → order updates and the selected job explains why it was set aside → switch algorithm →
   checks no internal names or raw data are shown → log out → access is refused.
 
@@ -329,9 +372,9 @@ becoming infeasible, which wasted time; the earlier v1 findings (that EDF + late
 ```
 scheduler_core/   job.py, algorithms.py, metrics.py, freeze.py       shared logic
 sim/              workload.py, simulator.py, experiments.py, dev_v2.py
-live/             api.py, auth.py, common.py, scheduler_service.py, worker.py
+live/             api.py, auth.py, common.py, demo.py, scheduler_service.py, worker.py
 live/web/         HTML pages; static/ css, js, fonts (Source Sans 3 + OFL.txt), favicon
-tests/            test_algorithms.py, test_auth.py, test_live_e2e.py, test_ui_flow.py
+tests/            test_algorithms.py, test_auth.py, test_demo.py, test_live_e2e.py, test_ui_flow.py
 scripts/          make_env.py, screenshots.py
 docs/             PDRR_V2_DEVLOG.md, final_run_log.txt
 results/          CSVs, PNGs and web_results.json from sim.experiments

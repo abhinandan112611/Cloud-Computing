@@ -10,7 +10,6 @@
 import dataclasses
 import json
 import os
-import random
 import time
 from pathlib import Path
 from typing import Optional
@@ -24,8 +23,7 @@ from pydantic import BaseModel, Field
 from scheduler_core import ALGORITHMS, make_scheduler, compute_metrics
 from scheduler_core.algorithms import SET_ASIDE, LATE, Context
 from scheduler_core.job import Job, WAITING, RUNNING, DONE, CANCELLED
-from sim.workload import generate_workload
-from live import auth
+from live import auth, demo as demo_mod
 from live.common import (connect, ensure_config, get_config, now, save_job, load_jobs, load_job,
                          job_key, build_context, HEARTBEAT_TIMEOUT)
 
@@ -135,11 +133,11 @@ class ConfigIn(BaseModel):
 
 
 class DemoIn(BaseModel):
-    seed: int = 7
-    n_jobs: int = Field(24, ge=1, le=100)
-    time_scale: float = Field(2.0, gt=0, le=10,
+    seed: int = demo_mod.DEMO["seed"]
+    n_jobs: int = Field(demo_mod.DEMO["n_jobs"], ge=1, le=100)
+    time_scale: float = Field(demo_mod.DEMO["time_scale"], gt=0, le=10,
                               description="multiplies runtimes, arrival gaps and deadlines "
-                                          "(2.0 gives a ~2-3 minute demo)")
+                                          "(2.0 gives a ~3 minute demo)")
 
 
 # ------------------------------------------------------------------ helpers
@@ -314,6 +312,7 @@ def submit_job(body: JobIn):
               actual_runtime=body.actual_runtime or body.estimated_runtime,
               priority=body.priority, deadline=round(arrival + body.deadline_in, 3))
     save_job(r, job)
+    note_demo_change("extra jobs were submitted")
     return job_card(job, t)
 
 
@@ -345,7 +344,9 @@ def change_priority(job_id: str, body: PriorityIn):
     j = get_or_404(job_id)
     if j.status in (DONE, CANCELLED):
         raise HTTPException(409, "This job has already finished, so its priority cannot change.")
-    r.hset(job_key(job_id), "priority", body.priority)
+    if body.priority != j.priority:
+        r.hset(job_key(job_id), "priority", body.priority)
+        note_demo_change("priorities were changed")
     return get_job(job_id)
 
 
@@ -356,6 +357,7 @@ def cancel_job(job_id: str):
     if j.status in (DONE, CANCELLED):
         raise HTTPException(409, "This job has already finished, so it cannot be cancelled.")
     r.hset(job_key(job_id), mapping={"status": CANCELLED, "worker": ""})
+    note_demo_change("jobs were cancelled")
     return get_job(job_id)
 
 
@@ -450,6 +452,7 @@ def dashboard():
                      "job": cards.get(w["job_id"]) if w["job_id"] else None,
                      "busy_time": w["busy_time"]} for w in ws],
         "timeline": {"window": window, "now": round(t, 2), "segments": segments},
+        "demo": demo_live(jobs, t),
     }
 
 
@@ -471,15 +474,45 @@ def set_cfg(body: ConfigIn):
     """Switch algorithm and/or change alpha and the time slice (applies at the next decision)."""
     if body.algorithm is not None and body.algorithm not in ALGORITHMS:
         raise HTTPException(422, "Unknown algorithm.")
+    before = get_config(r)
     for k, v in body.model_dump(exclude_none=True).items():
         r.hset("cfg", k, v)
+    if body.algorithm is not None and body.algorithm != before["algorithm"]:
+        note_demo_change("the algorithm was changed")
+    if body.time_slice is not None and float(body.time_slice) != before["time_slice"]:
+        note_demo_change("the time slice was changed")
     return get_cfg()
 
 
 # ------------------------------------------------------------------ demo
-DEMO_KINDS = ["Nightly backup", "Sales report", "Video encode", "Image resize", "Data export",
-              "Log cleanup", "Search index rebuild", "Invoice run", "Thumbnail batch", "Database vacuum",
-              "Email digest", "Price update"]
+# Redis: demo (hash: seed, n_jobs, time_scale of the loaded demo), demo:ids (set of its job ids),
+# demo:changes (set of plain-word changes a user made during the run, e.g. a priority change).
+DEMO_KEYS = ("demo", "demo:ids", "demo:changes")
+
+
+def note_demo_change(words):
+    """Remember that the live demo no longer matches the original demo jobs."""
+    if r.exists("demo"):
+        r.sadd("demo:changes", words)
+
+
+def demo_settings():
+    """seed, n_jobs, time_scale of the loaded demo (or of the default demo if none is loaded)."""
+    d = r.hgetall("demo")
+    if not d:
+        return dict(seed=demo_mod.DEMO["seed"], n_jobs=demo_mod.DEMO["n_jobs"],
+                    time_scale=demo_mod.DEMO["time_scale"])
+    return dict(seed=int(d["seed"]), n_jobs=int(d["n_jobs"]), time_scale=float(d["time_scale"]))
+
+
+def demo_live(jobs, t):
+    """The live run of the demo for the dashboard (None when no demo is loaded)."""
+    ids = r.smembers("demo:ids")
+    if not ids:
+        return None
+    out = demo_mod.live_summary([j for j in jobs if j.id in ids], t)
+    out["changes"] = sorted(r.smembers("demo:changes"))
+    return out
 
 
 @app.post("/api/demo/reset", tags=["demo"])
@@ -490,7 +523,7 @@ def reset_demo():
     pipe = r.pipeline()
     for i in ids:
         pipe.delete(job_key(i))
-    pipe.delete("jobs", "job_seq", "timeline")
+    pipe.delete("jobs", "job_seq", "timeline", *DEMO_KEYS)
     for wid in r.smembers("workers"):
         pipe.delete(f"assign:{wid}")
         pipe.hset(f"worker:{wid}", mapping={"busy_time": 0, "switches": 0, "last_job": ""})
@@ -501,24 +534,32 @@ def reset_demo():
 
 @app.post("/api/demo/load", tags=["demo"])
 def load_demo(body: DemoIn = DemoIn()):
-    """Reset, then load a seeded demo workload (~2-3 minutes with 3 workers).
+    """Reset, then load the seeded demo workload: an overloaded system (load 1.5 on 3 workers,
+    tight deadlines, exact estimates). Selects PDRR v2 with a 2 second time slice.
     Uses the simulator's workload generator; jobs arrive over roughly the first 100 s."""
     reset_demo()
+    r.hset("cfg", mapping={"algorithm": demo_mod.DEMO_ALGORITHM, "time_slice": demo_mod.DEMO_TIME_SLICE})
     t = now(r)
-    jobs = generate_workload(body.seed, n_jobs=body.n_jobs, workers=3, load=1.1,
-                             deadlines="tight", estimate_error=0.25)
-    names = random.Random(body.seed)
-    k = body.time_scale
-    for i, j in enumerate(jobs):
-        j.arrival_time = round(t + k * j.arrival_time, 3)
-        j.deadline = round(t + k * j.deadline, 3)
-        j.estimated_runtime = round(k * j.estimated_runtime, 2)
-        j.actual_runtime = round(k * j.actual_runtime, 2)
+    jobs = demo_mod.demo_jobs(body.seed, body.n_jobs, body.time_scale)
+    ids = []
+    for j in jobs:
+        j.arrival_time = round(t + j.arrival_time, 3)
+        j.deadline = round(t + j.deadline, 3)
         j.id = f"J{r.incr('job_seq'):04d}"
-        j.name = f"{names.choice(DEMO_KINDS)} {i + 1}"
+        ids.append(j.id)
         save_job(r, j)
+    r.hset("demo", mapping={"seed": body.seed, "n_jobs": body.n_jobs, "time_scale": body.time_scale})
+    r.sadd("demo:ids", *ids)
     return {"loaded": len(jobs), "total_work_seconds": round(sum(j.actual_runtime for j in jobs), 1),
-            "last_arrival_in": round(max(j.arrival_time for j in jobs) - t, 1)}
+            "last_arrival_in": round(max(j.arrival_time for j in jobs) - t, 1),
+            "algorithm": demo_mod.DEMO_ALGORITHM, "time_slice": demo_mod.DEMO_TIME_SLICE}
+
+
+@app.get("/api/demo/comparison", tags=["demo"])
+def demo_comparison():
+    """Every algorithm on the original demo jobs, run in the real simulator
+    (3 workers, 2 s time slice, no switching cost), best first."""
+    return demo_mod.comparison(**demo_settings())
 
 
 # ------------------------------------------------------------------ simulator results

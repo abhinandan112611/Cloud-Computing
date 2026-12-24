@@ -147,3 +147,22 @@ def test_bad_requests_rejected(s):
         with pytest.raises(urllib.error.HTTPError) as e:
             s.call(method, path, body)
         assert e.value.code == code
+
+
+def test_demo_load_selects_settings_and_panel_data(s):
+    """Loading the demo on the running system: 30 jobs, PDRR v2, 2 s slice, and the
+    comparison comes from the simulator inside the API container."""
+    s.call("POST", "/api/demo/reset")
+    s.call("PUT", "/api/config", {"algorithm": "fcfs", "time_slice": 1.0})
+    res = s.call("POST", "/api/demo/load", {})
+    assert res["loaded"] == 30
+    cfg = s.call("GET", "/api/config")
+    assert cfg["algorithm"] == "pdrr2" and cfg["time_slice"] == 2.0
+    c = s.call("GET", "/api/demo/comparison")
+    assert len(c["rows"]) == 8 and c["workers"] == 3 and c["time_slice"] == 2.0 and c["switch_cost"] == 0.0
+    from live import demo                                       # same result as a local simulator run
+    assert c["rows"] == demo.comparison()["rows"]
+    d = s.call("GET", "/api/dashboard")["demo"]
+    assert d["jobs"] == 30 and not d["finished"] and d["changes"] == []
+    s.call("POST", "/api/demo/reset")
+    assert s.call("GET", "/api/dashboard")["demo"] is None

@@ -94,13 +94,36 @@ def test_full_flow(page):
 
     # load the demo from a clean state
     api(page, "POST", "/api/demo/reset", None)
-    api(page, "PUT", "/api/config", {"algorithm": "pdrr2", "time_slice": 2.0})
+    api(page, "PUT", "/api/config", {"algorithm": "edf", "time_slice": 1.0})   # loading must change these
     page.wait_for_timeout(1500)                         # let the page see the empty state
     page.click("#demo-load")
     if page.locator("dialog.confirm[open]").count():
         page.click("dialog.confirm[open] .btn:not(.secondary)")
-    page.wait_for_function("document.getElementById('demo-msg').textContent.includes('Loaded')", timeout=10000)
+    page.wait_for_function("document.getElementById('demo-msg').textContent.includes('Loaded 30 jobs')", timeout=10000)
     page.wait_for_function("document.querySelectorAll('#order .ticket').length >= 5", timeout=10000)
+    # loading the demo selects PDRR v2 with a 2 second time slice
+    page.wait_for_function("document.getElementById('intro').textContent.includes('PDRR v2')", timeout=5000)
+    assert "every 2 s" in page.inner_text("#intro")
+    assert page.input_value("#slice") == "2"
+    assert page.input_value("#algo") == "pdrr2"
+
+    # "Same jobs, every algorithm": eight simulator rows, best first, PDRR v2 highlighted,
+    # and the same numbers as the API's simulator run
+    panel = page.locator("#demo-compare")
+    assert "Same jobs, every algorithm" in panel.inner_text()
+    assert "Simulator results for the original demo jobs" in panel.inner_text()
+    assert ("This demo was chosen to show an overloaded system. See Compare algorithms for average "
+            "results over 30 workloads.") in " ".join(panel.inner_text().split())
+    page.wait_for_function("document.querySelectorAll('#dc-rows tr').length === 8", timeout=10000)
+    comparison = api(page, "GET", "/api/demo/comparison", None)
+    rows = page.locator("#dc-rows tr")
+    for i, row in enumerate(comparison["rows"]):
+        cells = rows.nth(i).locator("td").all_inner_texts()
+        assert cells[1] == row["label"] and cells[2] == f"{row['missed']} of 30"
+        assert cells[3] == f"{row['weighted_miss_rate'] * 100:.1f}%"
+        assert ("ours" in (rows.nth(i).get_attribute("class") or "")) == (row["id"] == "pdrr2")
+    live_text = page.inner_text("#dc-live")
+    assert "This live run" in live_text and "missed so far" in live_text
 
     # four 18 s jobs, all due in 30 s, on three workers: only three can finish on time,
     # so the one with the least priority for its work is set aside

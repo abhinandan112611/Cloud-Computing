@@ -5,3 +5,4 @@ redis==8.2.1
 bcrypt==5.1.0
 captcha==0.7.1
 pillow==13.0.0
+simpy==4.1.2
